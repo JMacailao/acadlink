@@ -34,6 +34,7 @@ const NAV = [
     ['@FINANCE', 'Accounting', 'database', [], 'Operations', 'Open Finance'],
     ['@LIBRARY', 'Library', 'book', [], 'Operations', 'Open the Library'],
     ['@CANTEEN', 'Canteen POS', 'cup-hot', [], 'Operations', 'Open the Canteen POS'],
+    ['@ORG', 'Organizations', 'diagram-3', [], 'Student Services', 'Open Organizations'],
     ['students', 'Students', 'people', ['students'], 'Student Services', ''],
     ['photos', 'Photo Approvals', 'person-bounding-box', ['students.edit'], 'Student Services', 'New photos students sent'],
     ['privacy', 'Data Privacy', 'shield-lock', ['students.edit', 'settings.manage'], 'Student Services', 'Privacy notice and records to review'],
@@ -104,12 +105,18 @@ const LMS_NAV = [
     ['settings', 'Settings', 'gear', ['lms.view'], 'Administration', 'Grading categories of your classes (teachers)'],
 ];
 
+/** v67: the Organizations menu (organization/index.php). Which organizations each person sees: Org. */
+const ORG_NAV = [
+    ['dashboard', 'Organizations', 'diagram-3', ['org.view'], '', 'Your organizations and the ones under them'],
+    ['receipts', 'Receipts', 'receipt', ['org.view'], 'Money', 'Find, re-print or void a receipt'],
+];
+
 /** v61.2: the phone/tablet bottom menu of the LMS and the Canteen POS ("More" opens the side menu). */
 function app_bottom_nav(): void
 {
     global $route;
     $sys = app_system();
-    if (!in_array($sys, ['LMS', 'CANTEEN', 'LIBRARY', 'SIS', 'FINANCE'], true)) return;
+    if (!in_array($sys, ['LMS', 'CANTEEN', 'LIBRARY', 'SIS', 'FINANCE', 'ORG'], true)) return;
     $nav = []; foreach (app_nav() as [$r, $label, $icon, $perms]) if ($r[0] !== '@' && (!$perms || Auth::can(...$perms))) $nav[$r] = [$label, $icon];
     $item = fn(string $r, ?string $label = null, ?string $icon = null, array $also = [], int $badge = 0) => ['href' => url($r), 'label' => $label ?? $nav[$r][0], 'icon' => $icon ?? $nav[$r][1], 'active' => $route === $r || in_array($route, $also, true), 'badge' => $badge];
     $more = ['label' => 'More', 'icon' => 'grid', 'sheet' => 'sidebar', 'active' => false];
@@ -123,6 +130,11 @@ function app_bottom_nav(): void
         if (count($picked) < 2) return;
         $center = array_splice($picked, min(2, count($picked) - 1), 1)[0];
         bottom_nav(array_slice($picked, 0, 2), $center, array_merge(array_slice($picked, 2), [$more]), 'Quick menu');
+        return;
+    }
+    if ($sys === 'ORG') { // v67: Receipts · Organizations (middle) · More
+        if (!isset($nav['dashboard'])) return;
+        bottom_nav([$item('receipts', 'Receipts', 'receipt', ['receipt'])], $item('dashboard', 'Home', 'diagram-3', ['org', 'orgedit', 'collect']), [$more], 'Organizations menu');
         return;
     }
     if ($sys === 'LMS') {
@@ -151,7 +163,7 @@ function app_bottom_nav(): void
 }
 
 /** v64.2: other AcadLink systems this account may open, for the menu links (Grading, LMS, Accounting, Library, Canteen POS). */
-const SYSTEM_LINKS = ['GRADING' => '../pages/dashboard.html', 'LMS' => '../lms/index.php', 'FINANCE' => '../finance/index.php', 'LIBRARY' => '../library/index.php', 'CANTEEN' => '../canteen/index.php'];
+const SYSTEM_LINKS = ['GRADING' => '../pages/dashboard.html', 'LMS' => '../lms/index.php', 'FINANCE' => '../finance/index.php', 'LIBRARY' => '../library/index.php', 'CANTEEN' => '../canteen/index.php', 'ORG' => '../organization/index.php'];
 function open_systems(): array
 {
     static $systems = null;
@@ -162,13 +174,13 @@ function open_systems(): array
 /** The menu of the system this page belongs to. */
 function app_nav(): array
 {
-    return ['FINANCE' => FINANCE_NAV, 'CANTEEN' => CANTEEN_NAV, 'LIBRARY' => LIBRARY_NAV, 'LMS' => LMS_NAV][app_system()] ?? NAV;
+    return ['FINANCE' => FINANCE_NAV, 'CANTEEN' => CANTEEN_NAV, 'LIBRARY' => LIBRARY_NAV, 'LMS' => LMS_NAV, 'ORG' => ORG_NAV][app_system()] ?? NAV;
 }
 
 /** The name shown under the school's name in the top bar and side rail. */
 function app_title(): string
 {
-    return ['FINANCE' => 'Finance', 'CANTEEN' => 'Canteen POS', 'LIBRARY' => 'Library', 'LMS' => 'Learning Management System', 'PORTAL' => 'Student Portal'][app_system()] ?? 'School Information System';
+    return ['FINANCE' => 'Finance', 'CANTEEN' => 'Canteen POS', 'LIBRARY' => 'Library', 'LMS' => 'Learning Management System', 'ORG' => 'Organizations', 'PORTAL' => 'Student Portal'][app_system()] ?? 'School Information System';
 }
 
 /**
@@ -246,7 +258,7 @@ function current_school_year(): string
 function sis_system(): string
 {
     $u = Auth::user();
-    if ($u) return $u['role'] === 'STUDENT' ? 'portal' : 'sis';
+    if ($u) return $u['role'] === 'STUDENT' && app_system() !== 'ORG' ? 'portal' : 'sis'; // v67: student officers use Organizations like staff
     return ($_GET['portal'] ?? '') === 'student' ? 'portal' : 'sis';
 }
 
@@ -305,7 +317,8 @@ function layout_start(string $title, bool $bare = false): void
 <?php if (app_system() === 'CANTEEN'): ?><link rel="stylesheet" href="assets/canteen.css?v=66.8"><?php endif; ?>
 <?php if (app_system() === 'LIBRARY'): ?><link rel="stylesheet" href="assets/library.css?v=66.8"><?php endif; ?>
 <?php if (app_system() === 'LMS'): ?><link rel="stylesheet" href="assets/lms.css?v=66.8"><?php endif; ?>
-<?php if (in_array(app_system(), ['LMS', 'CANTEEN', 'LIBRARY', 'SIS', 'FINANCE'], true) && !$bare && $u): // v64.6: not on sign-in or the workspace chooser ?><link rel="stylesheet" href="<?= sis_web() ?>assets/bottom-nav.css?v=66.8"><?php endif; ?>
+<?php if (app_system() === 'ORG'): ?><link rel="stylesheet" href="assets/org.css?v=67.2"><?php endif; ?>
+<?php if (in_array(app_system(), ['LMS', 'CANTEEN', 'LIBRARY', 'SIS', 'FINANCE', 'ORG'], true) && !$bare && $u): // v64.6: not on sign-in or the workspace chooser ?><link rel="stylesheet" href="<?= sis_web() ?>assets/bottom-nav.css?v=66.8"><?php endif; ?>
 <?php if ($route === 'assessment' && ($_GET['tab'] ?? '') === 'names'): ?><script src="<?= sis_web() ?>assets/fee-templates.js?v=1" defer></script><?php endif; ?>
 <?php if ($route === 'documents' && ($_GET['tab'] ?? '') === 'settings'): ?><script src="<?= sis_web() ?>assets/documents-template-preview.js?v=1" defer></script><?php endif; ?>
 <?php if ($route === 'admission'): ?><link rel="stylesheet" href="<?= sis_web() ?>assets/admission-form.css?v=1"><?php endif; ?>
@@ -325,7 +338,7 @@ function layout_start(string $title, bool $bare = false): void
 <header class="sis-appbar d-print-none" aria-label="School workspace">
   <button class="sis-appbar-menu d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open menu"><i class="bi bi-list" aria-hidden="true"></i></button>
   <a href="<?= url('dashboard') ?>" class="sis-appbar-brand"><img src="<?= h($logo ?: '../icons/acadlink-mark.png') ?>" alt=""><span class="sis-brand-text"><span class="sis-brand-name"><?= h(School::brand()) ?></span><span class="sis-brand-sub"><?= $system === 'portal' ? 'Student Portal' : h(app_title()) ?></span></span></a>
-  <?php if ($system === 'sis' && in_array(app_system(), ['SIS', 'FINANCE', 'LIBRARY', 'LMS', 'CANTEEN'], true)): ?><div class="sis-appbar-title" aria-hidden="true"><?= h($title) ?></div><?php endif; ?>
+  <?php if ($system === 'sis' && in_array(app_system(), ['SIS', 'FINANCE', 'LIBRARY', 'LMS', 'CANTEEN', 'ORG'], true)): ?><div class="sis-appbar-title" aria-hidden="true"><?= h($title) ?></div><?php endif; ?>
   <?php if (app_system() === 'CANTEEN'): ?><div class="cpos-appbar-title d-none d-md-flex"><img class="cpos-appbar-logo" src="<?= h($logo ?: '../icons/acadlink-mark.png') ?>" alt="">Canteen POS</div><?php endif; ?>
   <?php if (app_system() === 'LMS'): ?><div class="lms-appbar-title d-none d-md-flex"><?= h(School::brand()) ?> LMS</div><?php endif; ?>
   <?php if (app_system() === 'LIBRARY'): ?><div class="lib-appbar-title d-none d-md-flex"><i class="bi bi-book-half" aria-hidden="true"></i>Library</div><?php endif; ?>
@@ -351,7 +364,7 @@ function layout_start(string $title, bool $bare = false): void
       <form method="post" action="<?= url('logout') ?>" class="m-0"><?= csrf_field() ?><button class="dropdown-item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Sign out</button></form>
     </div>
   </div>
-  <?php if (in_array(app_system(), ['LMS', 'CANTEEN', 'LIBRARY'], true)): $mine = Notify::unread(); // v62: personal notifications ?><a class="sis-appbar-bell" href="<?= url('alerts') ?>" aria-label="Notifications<?= $mine ? ': ' . $mine . ' unread' : '' ?>"><i class="bi bi-bell" aria-hidden="true"></i><?php if ($mine): ?><span class="sis-dot" aria-hidden="true"></span><?php endif; ?></a>
+  <?php if (in_array(app_system(), ['LMS', 'CANTEEN', 'LIBRARY', 'ORG'], true)): $mine = Notify::unread(); // v62: personal notifications ?><a class="sis-appbar-bell" href="<?= url('alerts') ?>" aria-label="Notifications<?= $mine ? ': ' . $mine . ' unread' : '' ?>"><i class="bi bi-bell" aria-hidden="true"></i><?php if ($mine): ?><span class="sis-dot" aria-hidden="true"></span><?php endif; ?></a>
   <?php elseif (Auth::can(...ROUTES['notifications'][1])): ?><a class="sis-appbar-bell" href="<?= url('notifications') ?>" aria-label="Notifications<?= $unread ? ': ' . $unread . ' unread' : '' ?>"><i class="bi bi-bell" aria-hidden="true"></i><?php if ($unread): ?><span class="sis-dot" aria-hidden="true"></span><?php endif; ?></a><?php endif; ?>
 
 </header>
@@ -361,7 +374,7 @@ function layout_start(string $title, bool $bare = false): void
       <?php if (app_system() === 'LMS'): ?><a class="sis-rail-brand lms-rail-brand" href="<?= url('dashboard') ?>"><span class="lms-rail-mark has-logo" aria-hidden="true"><img src="<?= h($logo ?: '../icons/acadlink-mark.png') ?>" alt=""></span><span><strong><?= h(School::brand()) ?></strong><small>LMS</small></span></a>
       <?php elseif (app_system() === 'LIBRARY'): ?><a class="sis-rail-brand lib-rail-brand" href="<?= url('dashboard') ?>"><span class="lib-rail-logo" aria-hidden="true"><img src="<?= h($logo ?: '../icons/acadlink-mark.png') ?>" alt=""></span><span><strong><?= h(School::brand()) ?></strong><small>Library</small></span></a>
       <?php elseif ($system === 'sis'): ?><a class="sis-rail-brand" href="<?= url('dashboard') ?>"><img src="<?= h($logo ?: '../icons/acadlink-mark.png') ?>" alt=""><span><strong><?= h(School::brand()) ?></strong><small><?= h(app_title()) ?></small></span></a><?php endif; ?>
-      <div class="sis-sidebar-head d-lg-none"><span><?= h(School::brand()) ?> <?= $system === 'portal' ? 'Portal' : (['FINANCE' => 'Finance', 'CANTEEN' => 'Canteen', 'LIBRARY' => 'Library', 'LMS' => 'LMS'][app_system()] ?? 'SIS') ?></span><button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button></div>
+      <div class="sis-sidebar-head d-lg-none"><span><?= h(School::brand()) ?> <?= $system === 'portal' ? 'Portal' : (['FINANCE' => 'Finance', 'CANTEEN' => 'Canteen', 'LIBRARY' => 'Library', 'LMS' => 'LMS', 'ORG' => 'Organizations'][app_system()] ?? 'SIS') ?></span><button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button></div>
       <nav class="pb-2"><?php if(app_system()==='SIS' && in_array(Auth::role(),['TEACHER','STUDENT'],true)): ?><a class="side-link" href="<?= url('history',['tab'=>'grades']) ?>"><i class="bi bi-clock-history"></i><span>History of Grades</span></a><?php if(Auth::role()==='STUDENT'): ?><a class="side-link" href="<?= url('history',['tab'=>'assessments']) ?>"><i class="bi bi-receipt"></i><span>History of Assessments</span></a><?php endif; endif; ?>
       <?php if(app_system()==='SIS' && Auth::can('self')): ?><a class="side-link" href="<?= url(Auth::studentNumber()?'myenrollment':'myadmission') ?>"><i class="bi bi-person-plus"></i><span><?= Auth::studentNumber()?'Apply for Enrollment':'My admission application' ?></span></a><?php endif; ?>
       <?php $group = ''; $groupN = 0; $here = $route . (isset($_GET['tab']) && is_string($_GET['tab']) ? '&tab=' . $_GET['tab'] : '') . ($route === 'assessment' && isset($_GET['plan']) ? '&plan=list' : '');
@@ -424,7 +437,7 @@ function layout_end(bool $bare = false): void
 </div>
 <?php endif; ?>
 <script src="../vendor/bootstrap-5.3.8/js/bootstrap.bundle.min.js"></script>
-<script src="<?= sis_web() ?>assets/navigation.js?v=61"></script>
+<script src="<?= sis_web() ?>assets/navigation.js?v=67"></script>
 <?php if (app_system() === 'LMS'): ?><script src="assets/lms.js?v=61.1" defer></script><?php endif; ?>
 <script src="<?= sis_web() ?>assets/activity.js?v=64.6"></script>
 <script src="<?= sis_web() ?>assets/record-list.js?v=48" defer></script>
@@ -435,7 +448,7 @@ function layout_end(bool $bare = false): void
 <script src="<?= sis_web() ?>assets/sis-actions.js?v=65.11"></script>
 <script src="<?= sis_web() ?>assets/theme.js?v=65.10"></script>
 <script src="../js/standard-toolbar-core.js?v=65"></script>
-<script src="<?= sis_web() ?>assets/standard-toolbar.js?v=70"></script>
+<script src="<?= sis_web() ?>assets/standard-toolbar.js?v=71"></script>
 <script src="<?= sis_web() ?>assets/card-labels.js?v=64.6"></script>
 <script src="<?= sis_web() ?>assets/curriculum-picker.js?v=65.2b"></script>
 <?php if ($route === 'admission'): ?><script src="<?= sis_web() ?>assets/admission-form.js?v=1" defer></script><?php endif; ?>

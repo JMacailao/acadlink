@@ -1,4 +1,4 @@
-**Updating to v66.8?** Hostinger deploys from GitHub; press Ctrl+F5 once. Phones in Dark Mode: the sign-in page, Student Portal and LMS calendar now stay light (no more dark-green or dark-brown boxes).
+**Updating to v67?** Hostinger deploys from GitHub; press Ctrl+F5 once. New workspace: Organizations (USG with BSIT and BSHM societies under it, officers, members, fees and printed receipts). Give Student Affairs staff the new "Student Affairs" group in Users and Groups.
 
 **Updating to v63.24?** Deploy or upload the changed files (see V63_UPDATE.md) and press Ctrl+F5 once. No database change.
 

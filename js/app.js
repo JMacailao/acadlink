@@ -35,6 +35,7 @@ const SYSTEM_LINKS = {
   LMS: ["Learning Management System", "laptop", "../lms/index.php"],
   CANTEEN: ["Canteen POS", "shop", "../canteen/index.php"],
   LIBRARY: ["Library", "book", "../library/index.php"],
+  ORG: ["Organizations", "diagram-3", "../organization/index.php"],
 };
 function fillSwitchMenu(systems) {
   const menu = document.getElementById("switchSystemMenu");

@@ -90,7 +90,14 @@ final class CentralAccounts
         $student=$a['account_kind']==='STUDENT';
         foreach (array_keys($out) as $code) if (!str_starts_with($code,'lms.') && str_starts_with($code,'portal.')!==$student && !($group==='PARENT' && in_array($code,['portal.workspace.view','portal.parent.view'],true))) unset($out[$code]); // the LMS is for staff and students; v62: parents open the Portal
         if ($group==='PARENT') $out=array_intersect_key($out,array_flip(['portal.workspace.view','portal.parent.view'])); // v62: parents only see their children, read-only
+        // v67: the adviser and the officers of a student organization open Organizations for their own organization (students too)
+        elseif ($this->leadsOrganization($id)) { $out['org.workspace.view']??='OWN'; $out['org.officer']='OWN'; }
         return $this->permissionCache[$id]=$out;
+    }
+    /** v67: adviser, or officer ticked "Can manage", of an active student organization. */
+    private function leadsOrganization(int $id): bool {
+        try { return (bool)$this->q("SELECT 1 FROM org_orgs WHERE adviser_account_id=? AND status='ACTIVE' UNION SELECT 1 FROM org_officers f JOIN org_orgs o ON o.id=f.org_id AND o.status='ACTIVE' WHERE f.account_id=? AND f.removed_at IS NULL AND f.can_manage=1 LIMIT 1",[$id,$id])->fetchColumn(); }
+        catch (PDOException $e) { if ($e->getCode()==='42S02') return false; throw $e; } // before the upgrade made the tables
     }
     /** This person's module overrides (rows of central_user_module_access). */
     public function moduleOverrides(int $id): array {
@@ -498,7 +505,7 @@ final class CentralAccounts
     }
     public function syncProjections(int $id): void {
         $a=$this->account($id); $group=$this->group($id);
-        $sisRole=['POWER_USER'=>'ADMIN','ACCOUNTING'=>'ACCOUNTING','CASHIER'=>'CASHIER','CANTEEN_CASHIER'=>'CASHIER','CANTEEN_SUPERVISOR'=>'CASHIER','LIBRARIAN'=>'CASHIER','REGISTRAR'=>'REGISTRAR','TEACHER'=>'TEACHER','STUDENT'=>'STUDENT','PARENT'=>'STUDENT'][$group]??'TEACHER';
+        $sisRole=['POWER_USER'=>'ADMIN','ACCOUNTING'=>'ACCOUNTING','CASHIER'=>'CASHIER','CANTEEN_CASHIER'=>'CASHIER','CANTEEN_SUPERVISOR'=>'CASHIER','LIBRARIAN'=>'CASHIER','ORG_ADMIN'=>'CASHIER','REGISTRAR'=>'REGISTRAR','TEACHER'=>'TEACHER','STUDENT'=>'STUDENT','PARENT'=>'STUDENT'][$group]??'TEACHER';
         $sid=$this->legacyId($id,'SIS');
         if (!$sid) {
             // Avoid silently claiming a legacy username; it must be explicitly reviewed and linked.

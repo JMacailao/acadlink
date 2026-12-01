@@ -53,6 +53,7 @@ require SIS_ROOT . '/app/lib/feeimport.php';
 require dirname(SIS_ROOT) . '/canteen/lib/canteen.php'; // v59: Canteen POS (canteen/)
 require dirname(SIS_ROOT) . '/library/lib/library.php'; // v60: Library (library/)
 require dirname(SIS_ROOT) . '/lms/lib/lms.php'; // v61: Learning Management System (lms/)
+require dirname(SIS_ROOT) . '/organization/lib/org.php'; // v67: Organizations (organization/)
 
 /**
  * One database only: the SIS always uses the grading system's MySQL database, read from
@@ -129,7 +130,8 @@ function sis_boot(): void
  * v63.21: the version of the tables this code expects. Raise it whenever sis_upgrade() (or an install() it calls) gains
  * a new step, so every school's database runs the upgrade once more; otherwise sis_upgrade() is one small query.
  */
-const SIS_SCHEMA_VERSION = 39; // v66.4: sealed Activity Log
+const SIS_SCHEMA_VERSION = 40; // v67: Organizations
+// (was 39) // v66.4: sealed Activity Log
 // (was 38) // v66.1: more change kinds; v66: sis_registration_changes (v65.11: sis_registration_subject_skips)
 
 function sis_upgrade(): void
@@ -218,6 +220,7 @@ function sis_upgrade(): void
     FirstSetup::install();             // v63.3: retire the old published starting password
     Reductions::install();             // v66: fee reductions and reopening, with reasons and approvals
     Audit::install();                  // v66.4: fingerprints and seals of the Activity Log
+    Org::install(Db::pdo());           // v67: Organizations
     // v63.21: lists look up "the latest registration of this student" per row (Admission, Students): index it
     if (!Db::val("SELECT 1 FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'sis_registrations' AND index_name = 'k_sis_reg_student'"))
         Db::q('ALTER TABLE sis_registrations ADD KEY k_sis_reg_student (student_number, id)');

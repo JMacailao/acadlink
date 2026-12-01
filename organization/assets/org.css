@@ -1,0 +1,51 @@
+/* v67 Organizations: totals, the organization tree and the printed receipt. Uses the AcadLink blue design tokens. */
+html[data-app="org"] .org-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+html[data-app="org"] .org-stat { background: #fff; border: 1px solid #dbe5f0; border-radius: 12px; padding: 12px 14px; min-width: 0; }
+html[data-app="org"] .org-stat span { display: block; font-size: 12px; color: #5b6f86; }
+html[data-app="org"] .org-stat b { display: block; font-size: clamp(16px, 2.4vw, 22px); color: #123d70; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 767.98px) { html[data-app="org"] .org-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+
+html[data-app="org"] .org-name { display: flex; align-items: center; gap: 8px; padding-left: calc(var(--depth, 0) * 22px); min-width: 0; }
+html[data-app="org"] .org-branch { color: #9fb2c8; }
+html[data-app="org"] .org-badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .3px; color: #2b3f9e; background: #edf1ff; border: 1px solid #d4dcfb; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+html[data-app="org"] .org-tabs .nav-link { padding: 6px 12px; }
+@media (max-width: 575.98px) { html[data-app="org"] .org-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } html[data-app="org"] .org-tabs .nav-link { white-space: nowrap; } }
+
+/* The receipt: on screen as a card; printed alone */
+.org-receipt { max-width: 560px; background: #fff; border: 1px solid #d5dfeb; border-radius: 12px; padding: 22px 24px; color: #14243a; font-size: 14px; }
+.org-receipt header { display: flex; gap: 14px; align-items: center; border-bottom: 2px solid #123d70; padding-bottom: 10px; }
+.org-receipt-logo { width: 54px; height: 54px; object-fit: contain; }
+.org-receipt-school { font-size: 12px; color: #4b5f77; }
+.org-receipt h1 { font-size: 19px; margin: 2px 0 0; color: #123d70; }
+.org-receipt-title { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 8px; font-weight: 700; letter-spacing: .6px; font-size: 13px; }
+.org-receipt-title span { font-weight: 400; letter-spacing: 0; font-size: 14px; }
+.org-receipt-title b { font-family: ui-monospace, Menlo, Consolas, monospace; color: #b42318; }
+.org-receipt-void { border: 3px solid #b42318; color: #b42318; font-weight: 800; letter-spacing: 6px; text-align: center; padding: 4px; margin: 6px 0 10px; transform: rotate(-2deg); }
+.org-receipt table { width: 100%; border-collapse: collapse; }
+.org-receipt-meta td { padding: 2px 0; vertical-align: top; }
+.org-receipt-meta td:first-child { width: 34%; color: #4b5f77; }
+.org-receipt-lines { margin-top: 10px; }
+.org-receipt-lines th { font-size: 12px; color: #4b5f77; border-bottom: 1px solid #c9d6e5; padding: 4px 0; text-align: left; }
+.org-receipt-lines td { padding: 4px 0; border-bottom: 1px dashed #e1e8f1; }
+.org-receipt-lines th:last-child, .org-receipt-lines td:last-child { text-align: right; }
+.org-receipt-lines tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid #14243a; font-size: 15px; }
+.org-receipt-pay { margin-top: 8px; font-size: 13px; color: #34475e; }
+.org-receipt-sign { display: flex; justify-content: flex-end; margin-top: 30px; }
+.org-receipt-sign div { min-width: 220px; text-align: center; border-top: 1px solid #14243a; padding-top: 3px; font-size: 12px; color: #4b5f77; }
+.org-receipt-sign span { display: block; font-size: 14px; color: #14243a; font-weight: 600; margin-top: -24px; margin-bottom: 8px; }
+.org-receipt-foot { text-align: center; margin-top: 10px; color: #4b5f77; }
+
+@media print {
+  html[data-app="org"] body { background: #fff !important; }
+  html[data-app="org"] .alert, html[data-app="org"] .sis-bottom-nav, html[data-app="org"] .bottom-nav { display: none !important; }
+  /* Only the receipt is printed, half a page wide (two fit on one sheet if cut) */
+  html[data-app="org"] body:has(.org-receipt) * { visibility: hidden; }
+  html[data-app="org"] body:has(.org-receipt) .org-receipt, html[data-app="org"] body:has(.org-receipt) .org-receipt * { visibility: visible; }
+  .org-receipt { position: absolute; left: 0; top: 0; border: 1px solid #14243a; border-radius: 0; padding: 8mm; width: 140mm; max-width: 100%; font-size: 10.5pt; }
+  @page { size: auto; margin: 12mm; }
+}
+
+/* Phones and tablets: the same 16px side margin as the Library and the Canteen POS */
+@media (max-width: 991.98px) {
+  html[data-system="sis"][data-app="org"] body.sis-easy:not(.bare) #main { padding-left: 16px !important; padding-right: 16px !important; }
+}
