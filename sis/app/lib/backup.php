@@ -25,6 +25,7 @@ final class Backup
         'canteen'  => ['Canteen POS', 'Products and photos, stock, sales, shifts and requests.'],
         'library'  => ['Library', 'Catalog, copies and covers, loans, holds, fines, acquisitions and stocktakes.'],
         'lms'      => ['LMS', 'Classwork, quizzes, hand-ins and files, attendance, messages and class settings.'],
+        'org'      => ['Organizations', 'Student organizations and sub-organizations, officers, members, fees, payments and receipts.'],
         'photos'   => ['Student photos', 'Student photos (approved, waiting and declined).'],
         'history'  => ['Activity history and notifications', 'The Activity Log, account change history and notifications.'],
     ];
@@ -74,6 +75,7 @@ final class Backup
                 str_starts_with($t, 'canteen_') => 'canteen',
                 str_starts_with($t, 'library_') => 'library',
                 str_starts_with($t, 'lms_') => 'lms',
+                str_starts_with($t, 'org_') => 'org',
                 str_starts_with($t, 'sis_') => 'sis',
                 default => null,
             };

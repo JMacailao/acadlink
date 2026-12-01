@@ -800,3 +800,30 @@ Reported from an iPhone: the sign-in page showed dark-green text boxes and help 
 Checked with Playwright on an iPhone 13 screen in Dark Mode: sign-in, Workspaces, SIS dashboard, Students, Schedules, Finance, LMS, Library, Canteen, Grading and the Student Portal all stay light. Before the fix the same test flagged sign-in, LMS and the Student Portal.
 
 Files: `css/style.css`, `sis/assets/blue-theme.css`, `sis/assets/bottom-nav.css`, `sis/assets/people.css`, `sis/assets/schedule-grid.css`, `portal/assets/portal.css`, `lms/assets/lms.css`, `library/assets/library.css`, `canteen/assets/canteen.css`, `sis/app/views/layout.php`, `portal/views/layout.php`, plus pages whose stylesheet version tag changed.
+
+## v67 — New workspace: Organizations
+
+Student organizations in a tree: a top organization such as the University Student Government (USG), and under it the BSIT Society, the BSHM Society, and so on (up to 4 levels).
+
+**Who uses it**
+- **Student Affairs**: a new group in Users and Groups (`ORG_ADMIN`). They see and manage every organization and are the only ones who add top-level organizations. The Power User has the same access. In Users and Groups, "Organizations: every organization" can also be given to another person as View only.
+- **Advisers and officers**: an organization's adviser, and each officer ticked "Can manage", open Organizations and use the same pages as Student Affairs, but only for their organization and every organization under it. A USG officer manages USG, BSIT and BSHM; a BSIT officer manages only BSIT (and anything added under BSIT). Officers can be students: they sign in with their Student ID and still have their Student Portal. Removing the officer, or marking the organization inactive, takes the access away.
+
+**What it does**
+- Organizations: name, short name (it starts every receipt number), kind, adviser, description, receipt note, active/inactive.
+- Officers: added by Student ID or username, with a position (President, Treasurer, …).
+- Members per school year: add a whole section at once, or paste Student IDs. Unknown IDs are listed.
+- Fees per school year (e.g. Membership Fee ₱150), each charged once to every member.
+- Collect payment: full or partial, cash, GCash, Maya or bank (reference number required). No overpaying, and a double click records one payment only.
+- Receipts: own numbering per organization (BSIT-000001, BSHM-000001, …). They print as a half-page acknowledgement receipt with the school logo, the organization path and "Received by". A receipt is voided with a reason, stays listed as VOIDED, and is no longer counted.
+- Totals per organization and school year: members, collected and still unpaid. Receipts page with search by name, Student ID, receipt number and date.
+- Everything is in the Activity Log and in Backup (new part "Organizations").
+
+**Next (planned)**: QR attendance for events, the "My Organizations" page in the Student Portal, and organization clearance lines.
+
+**Technical**
+- New `organization/` system (`APP_SYSTEM = 'ORG'`) with `lib/org.php` and pages `dashboard`, `org`, `orgedit`, `collect`, `receipt`, `receipts`. New tables `org_orgs`, `org_officers`, `org_members`, `org_fees`, `org_payments` and `org_payment_items`; schema version 40.
+- New permissions `org.workspace.view`, `org.view.all`, `org.manage.all` and `org.officer`. `CentralAccounts::permissions()` gives `org.workspace.view` and `org.officer` to active advisers and managing officers; `Org` decides which organizations.
+- Student officers see Organizations in the blue staff design (`sis_system()`). The SIS toolbar and page-swap scripts skip it, as they do Canteen and Library.
+
+Tests: new suite `sis/tests/v67-organizations.php` (7 groups). `central-accounts` now expects 11 groups. Checked with Playwright on desktop and iPhone: a Power User adds USG with BSIT and BSHM under it, adds an officer, a section and fees, collects a partial payment and prints the receipt; the student officer then sees only BSIT, is refused USG, and the phone page does not scroll sideways.

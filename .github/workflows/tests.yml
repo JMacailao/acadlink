@@ -68,7 +68,7 @@ jobs:
 
       - name: JavaScript syntax (browser scripts)
         run: |
-          for f in sis/assets/*.js lms/assets/*.js canteen/assets/*.js library/assets/*.js portal/assets/*.js; do
+          for f in sis/assets/*.js lms/assets/*.js canteen/assets/*.js library/assets/*.js organization/assets/*.js portal/assets/*.js; do
             [ -f "$f" ] && node --check "$f"
           done
           echo "Browser scripts checked"

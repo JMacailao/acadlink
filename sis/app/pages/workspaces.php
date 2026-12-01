@@ -14,6 +14,7 @@ $art = [
     'CANTEEN' => '<div class="al-orbit"></div><div class="al-dot"></div><div class="al-dot two"></div><div class="al-register al-float"><div class="al-register-screen"><span>₱ 85.00</span><div class="al-tiles"><span><i class="bi bi-cup-hot"></i></span><span><i class="bi bi-egg-fried"></i></span><span><i class="bi bi-basket"></i></span></div></div><div class="al-register-base"></div></div><div class="al-float-tile al-bob"><i class="bi bi-shop"></i></div>',
     'LIBRARY' => '<div class="al-orbit"></div><div class="al-dot"></div><div class="al-dot two"></div><div class="al-shelf al-float"><span></span><span></span><span></span><span></span><span></span></div><div class="al-open-book al-bob"><i class="bi bi-book-half"></i></div>',
     'FINANCE' => '<div class="al-orbit"></div><div class="al-dot"></div><div class="al-dot two"></div><div class="al-paper al-chart al-float"><strong>REVENUE</strong><div class="al-bars"><span style="height:38%"></span><span style="height:62%"></span><span style="height:48%"></span><span style="height:80%"></span></div></div><div class="al-coins al-bob"><i class="bi bi-cash-coin"></i></div>',
+    'ORG'     => '<div class="al-orbit"></div><div class="al-dot"></div><div class="al-dot two"></div><div class="al-paper al-float"><strong>USG</strong><div class="al-line"></div><div class="al-line"></div><div class="al-line"></div><div class="al-line"></div></div><div class="al-float-tile al-bob"><i class="bi bi-diagram-3"></i></div>',
     'PORTAL'  => '<div class="al-orbit"></div><div class="al-dot"></div><div class="al-dot two"></div><div class="al-laptop al-float"><div class="al-mini-nav"></div><div class="al-screen"><div class="al-tiles"><span><i class="bi bi-mortarboard"></i></span><span><i class="bi bi-wallet2"></i></span><span><i class="bi bi-clock-history"></i></span></div><div class="al-screen-lines"></div></div></div><div class="al-float-tile al-bob"><i class="bi bi-book"></i></div>',
 ];
 // system => [tone, title, description, features, button, link, badge]
@@ -23,10 +24,11 @@ $cards = [
     'LMS'     => ['orange', 'Learning Management System', 'Online classes, lessons, and activities in one place.', ['Lessons', 'Activities', 'Classes'], 'Open LMS', '../lms/index.php', ''],
     'CANTEEN' => ['coral', 'Canteen POS', 'Streamline canteen sales, manage items, and track daily transactions.', ['Sales', 'Menu Items', 'Transactions'], 'Open Canteen POS', '../canteen/index.php', ''],
     'LIBRARY' => ['violet', 'Library', 'Manage library resources, track borrowings, and keep the collection organized.', ['Catalog', 'Borrowing', 'Inventory'], 'Open Library', '../library/index.php', ''],
+    'ORG'     => ['indigo', 'Organizations', 'Student organizations and their sub-organizations: officers, members, fees and receipts.', ['Members', 'Fees', 'Receipts'], 'Open Organizations', '../organization/index.php', ''],
     'FINANCE' => ['teal', 'Finance', 'Manage fees, payments, and financial records with accuracy and transparency.', ['Billing', 'Collections', 'Reports'], 'Open Finance', '../finance/index.php', ''],
     'PORTAL'  => ['purple', 'Student Portal', 'View your grades, check assessments, and revisit your school history.', ['My Grades', 'Assessments', 'History'], 'Open Portal', url('my'), ''],
 ];
-$short = ['GRADING' => 'Grading', 'SIS' => 'Admission', 'LMS' => 'LMS', 'CANTEEN' => 'Canteen POS', 'LIBRARY' => 'Library', 'FINANCE' => 'Finance', 'PORTAL' => 'Student Portal']; // v63.1: phone tiles
+$short = ['GRADING' => 'Grading', 'SIS' => 'Admission', 'LMS' => 'LMS', 'CANTEEN' => 'Canteen POS', 'LIBRARY' => 'Library', 'ORG' => 'Organizations', 'FINANCE' => 'Finance', 'PORTAL' => 'Student Portal']; // v63.1: phone tiles
 $initials = strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), array_slice(preg_split('/[\s,]+/', trim((string) $a['display_name'])) ?: [], 0, 2))));
 layout_start('Choose a workspace', true);
 ?>
@@ -37,6 +39,7 @@ layout_start('Choose a workspace', true);
   #portalChooser .al-grid.n1 { grid-template-columns: minmax(0, 360px); justify-content: center; }
   #portalChooser .al-grid.n2, #portalChooser .al-grid.n4 { grid-template-columns: repeat(2, minmax(0, 360px)); justify-content: center; }
   #portalChooser .al-open { text-decoration: none; }
+  #portalChooser .al-card.indigo { --tone: #3b5bdb; --soft: #edf1ff; --dark: #2b3f9e; border-color: #d4dcfb; } /* v67: Organizations */
   #portalChooser .al-account { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #45627a; }
   #portalChooser .al-account form { margin: 0; }
   #portalChooser .al-account button { border: 1px solid #d8e5f3; background: #fff; border-radius: 8px; padding: 6px 12px; color: #233d58; font-size: 13px; }

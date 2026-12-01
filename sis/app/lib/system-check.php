@@ -11,7 +11,7 @@ final class SystemCheck
     public const EXTENSIONS = ['pdo_mysql', 'mbstring', 'gd', 'curl', 'openssl', 'fileinfo', 'iconv', 'simplexml', 'json'];
     /** Every .htaccess AcadLink needs; the ones that force HTTPS carry the v63.13 block. */
     public const HTACCESS = ['.htaccess' => true, 'sis/.htaccess' => true, 'portal/.htaccess' => true, 'lms/.htaccess' => true, 'canteen/.htaccess' => true,
-        'library/.htaccess' => true, 'finance/.htaccess' => true, 'api/.htaccess' => false, 'shared/.htaccess' => false, 'sis/app/.htaccess' => false,
+        'library/.htaccess' => true, 'organization/.htaccess' => true, 'finance/.htaccess' => true, 'api/.htaccess' => false, 'shared/.htaccess' => false, 'sis/app/.htaccess' => false,
         'sis/bin/.htaccess' => false, 'backups/.htaccess' => false];
     public const VENDOR = ['vendor/bootstrap-5.3.8/css/bootstrap.min.css', 'vendor/bootstrap-5.3.8/js/bootstrap.bundle.min.js',
         'vendor/bootstrap-icons-1.13.1/font/bootstrap-icons.min.css', 'vendor/bootstrap-icons-1.13.1/font/fonts/bootstrap-icons.woff2'];

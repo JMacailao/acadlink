@@ -9,12 +9,12 @@ declare(strict_types=1);
 final class ModuleAccess
 {
     // v58: Finance is its own system; Canteen POS and Library are planned systems with their own access
-    public const SYSTEMS = ['GRADING' => 'Grading System', 'SIS' => 'School Information System', 'FINANCE' => 'Finance', 'PORTAL' => 'Student Portal', 'LMS' => 'Learning Management System', 'CANTEEN' => 'Canteen POS', 'LIBRARY' => 'Library'];
-    public const WORKSPACE = ['GRADING' => 'grading.workspace.view', 'SIS' => 'sis.workspace.view', 'FINANCE' => 'finance.workspace.view', 'PORTAL' => 'portal.workspace.view', 'LMS' => 'lms.workspace.view', 'CANTEEN' => 'canteen.workspace.view', 'LIBRARY' => 'library.workspace.view'];
+    public const SYSTEMS = ['GRADING' => 'Grading System', 'SIS' => 'School Information System', 'FINANCE' => 'Finance', 'PORTAL' => 'Student Portal', 'LMS' => 'Learning Management System', 'CANTEEN' => 'Canteen POS', 'LIBRARY' => 'Library', 'ORG' => 'Organizations'];
+    public const WORKSPACE = ['GRADING' => 'grading.workspace.view', 'SIS' => 'sis.workspace.view', 'FINANCE' => 'finance.workspace.view', 'PORTAL' => 'portal.workspace.view', 'LMS' => 'lms.workspace.view', 'CANTEEN' => 'canteen.workspace.view', 'LIBRARY' => 'library.workspace.view', 'ORG' => 'org.workspace.view'];
     /** v58.1: modules that are used in more than one system. Cashier works in the SIS and in Finance. */
     public const ALSO_OPENS = ['sis.cashier' => ['SIS']];
     /** Order of the cards after sign-in. */
-    public const CHOOSER_ORDER = ['GRADING', 'SIS', 'LMS', 'CANTEEN', 'LIBRARY', 'FINANCE', 'PORTAL'];
+    public const CHOOSER_ORDER = ['GRADING', 'SIS', 'LMS', 'CANTEEN', 'LIBRARY', 'ORG', 'FINANCE', 'PORTAL'];
     /** Systems shown with a "Coming soon" card: they can be given to people, but do not open yet. */
     public const COMING_SOON = []; // v59 Canteen POS, v60 Library and v61 LMS are open
     public const LEVELS = ['NONE' => 'No access', 'VIEW' => 'View only', 'EDIT' => 'View and edit'];
@@ -66,13 +66,15 @@ final class ModuleAccess
             'library.acquisitions' => ['LIBRARY', 'Library: acquisitions (orders and receiving)', [], ['library.acquisitions.manage'], []],
             'library.stocktake'  => ['LIBRARY', 'Library: stocktakes', [], ['library.stocktake.manage'], []],
             'library.reports'    => ['LIBRARY', 'Library: reports (Edit: loan rules)', ['library.reports.view'], ['library.settings.manage'], []],
+            // v67: officers and advisers manage their own organizations without this; it is for Student Affairs
+            'org.all'            => ['ORG', 'Organizations: every organization (Student Affairs; Edit: add, manage and collect for all)', ['org.view.all'], ['org.manage.all'], []],
         ];
     }
 
     /** The systems whose modules can be given to an account kind or group (students: Student Portal and LMS). */
     public static function systemsFor(string $kindOrGroup): array
     {
-        return $kindOrGroup === 'STUDENT' ? ['PORTAL', 'LMS'] : ['GRADING', 'SIS', 'FINANCE', 'LMS', 'CANTEEN', 'LIBRARY'];
+        return $kindOrGroup === 'STUDENT' ? ['PORTAL', 'LMS'] : ['GRADING', 'SIS', 'FINANCE', 'LMS', 'CANTEEN', 'LIBRARY', 'ORG'];
     }
 
     /** SIS pages (index.php routes) that belong to a module, for view-only pages. */
@@ -186,12 +188,39 @@ final class ModuleAccess
         self::installV59($db);
         self::installV60($db);
         self::installV62($db);
+        self::installV67($db);
         $db->exec("INSERT IGNORE INTO central_permissions(code,workspace,label) VALUES ('lms.manage.all','LMS','Open and manage every LMS class (coordinator)')"); // v61
         // v66: approvers of fee reductions and of reopening a confirmed enrollment; the Power User has it from the start
         $db->exec("INSERT IGNORE INTO central_permissions(code,workspace,label) VALUES ('sis.reductions.approve','SIS','Approve fee reductions and reopening')");
         if (!$db->query("SELECT 1 FROM central_schema_migrations WHERE migration_key='reductions_v66'")->fetchColumn()) {
             $db->exec("INSERT IGNORE INTO central_group_permissions(group_id,permission_code,access_scope) SELECT id,'sis.reductions.approve','ALL' FROM central_groups WHERE code='POWER_USER'");
             $db->exec("INSERT IGNORE INTO central_schema_migrations(migration_key) VALUES ('reductions_v66')");
+        }
+    }
+
+    /**
+     * v67: Organizations. Student Affairs (and the Power User) see and manage every organization. An organization's
+     * adviser and officers get the workspace from their organization (CentralAccounts::permissions), not from a group.
+     */
+    private static function installV67(PDO $db): void
+    {
+        $type = (string) $db->query("SELECT column_type FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='central_permissions' AND column_name='workspace'")->fetchColumn();
+        if ($type !== '' && !str_contains($type, "'ORG'")) $db->exec("ALTER TABLE central_permissions MODIFY workspace ENUM('ADMIN','GRADING','SIS','PORTAL','LMS','FINANCE','CANTEEN','LIBRARY','ORG') NOT NULL");
+        $db->exec("INSERT IGNORE INTO central_permissions(code,workspace,label) VALUES ('org.workspace.view','ORG','Open Organizations'),
+            ('org.view.all','ORG','See every student organization, its members and receipts'),('org.manage.all','ORG','Add and manage every student organization and collect its fees'),
+            ('org.officer','ORG','Officer or adviser of an organization (given by the organization, not by a group)')");
+        if ($db->query("SELECT 1 FROM central_schema_migrations WHERE migration_key='org_v67'")->fetchColumn()) return;
+        $db->beginTransaction();
+        try {
+            $db->exec("INSERT IGNORE INTO central_groups(code,name,description,is_default,is_active) VALUES
+                ('ORG_ADMIN','Student Affairs','Run the student organizations: add organizations and sub-organizations, officers, members, fees, receipts and reports, for every organization.',1,1)");
+            $db->exec("INSERT IGNORE INTO central_group_permissions(group_id,permission_code,access_scope)
+                       SELECT g.id,c.code,'ALL' FROM central_groups g JOIN central_permissions c ON c.code IN ('org.workspace.view','org.view.all','org.manage.all') WHERE g.code IN ('POWER_USER','ORG_ADMIN')");
+            $db->exec("INSERT IGNORE INTO central_schema_migrations(migration_key) VALUES ('org_v67')");
+            $db->commit();
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
         }
     }
 

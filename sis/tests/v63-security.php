@@ -59,9 +59,9 @@ test('an existing install still using the old starting password is switched to s
 });
 test('system folders refuse direct web access (Apache .htaccess); only index.php and assets stay public', function () {
     $root = dirname(SIS_ROOT);
-    foreach (['shared', 'lms/lib', 'lms/pages', 'canteen/lib', 'canteen/pages', 'library/lib', 'library/pages', 'portal/pages', 'portal/views', 'finance/lib', 'sis/app', 'backups'] as $d)
+    foreach (['shared', 'lms/lib', 'lms/pages', 'canteen/lib', 'canteen/pages', 'library/lib', 'library/pages', 'organization/lib', 'organization/pages', 'portal/pages', 'portal/views', 'finance/lib', 'sis/app', 'backups'] as $d)
         ok(is_file("$root/$d/.htaccess") && str_contains((string) file_get_contents("$root/$d/.htaccess"), 'Require all denied'), "$d is not protected");
-    foreach (['lms', 'canteen', 'library', 'portal'] as $d) ok(str_contains((string) file_get_contents("$root/$d/.htaccess"), 'Require all denied') && !is_file("$root/$d/assets/.htaccess"), "$d root rules");
+    foreach (['lms', 'canteen', 'library', 'organization', 'portal'] as $d) ok(str_contains((string) file_get_contents("$root/$d/.htaccess"), 'Require all denied') && !is_file("$root/$d/assets/.htaccess"), "$d root rules");
     ok(str_contains((string) file_get_contents("$root/.htaccess"), '\.(sql|md|log|bak|gz|zip|ini|sh)$'), 'root blocks sql/md/backups');
 });
 test('two-step sign-in: RFC codes; on with the first code; codes and recovery codes work once; the password alone is not enough', function () use ($c, $id) {
